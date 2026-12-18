@@ -7,6 +7,9 @@ import { TypedUseSelectorHook, useDispatch, useSelector } from 'react-redux';
 import logoutReducer from 'src/features/auth/reducers/logout.reducer';
 import headerReducer from 'src/shared/header/reducers/header.reducer';
 import categoryReducer from 'src/shared/header/reducers/category.reducer';
+import buyerReducer from 'src/features/buyer/reducer/buyer.reducer';
+import sellerReducer from 'src/features/seller/reducers/seller.reducer';
+import notificationReducer from 'src/shared/header/reducers/notification.reducer';
 
 
 const persistConfig = {
@@ -20,7 +23,10 @@ export const combineReducer = combineReducers({
   authUser: authReducer,
   logout: logoutReducer,
   header: headerReducer,
+  buyer: buyerReducer,
   showCategoryContainer: categoryReducer,
+  seller: sellerReducer,
+  notification: notificationReducer
 });
 
 export type RootState = ReturnType<typeof combineReducer>;

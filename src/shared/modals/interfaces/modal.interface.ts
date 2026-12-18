@@ -18,7 +18,7 @@ export interface IModalProps {
   gigTitle?: string;
   singleMessage?: IMessageDocument;
   order?: IOrderDocument;
-  receiver?: IBuyerDocument;
+  receiver?: Pick<IBuyerDocument, 'username' | 'profilePicture'>;
   authUser?: IAuthUser;
   type?: string;
   approvalModalContent?: IApprovalModalContent;

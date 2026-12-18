@@ -1,6 +1,6 @@
 import { BaseQueryFn, FetchArgs, fetchBaseQuery, FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
-import { getDataFromSessionStorage } from "src/shared/utils/utils.service";
+import { getDataFromSessionStorage } from "src/shared/utils/session-storage";
 
 const BASE_ENDPOINT = import.meta.env.DEV ? '' : import.meta.env.VITE_BASE_ENDPOINT ?? '';
 
@@ -17,8 +17,20 @@ const baseQuery = fetchBaseQuery({
 const baseQueryWithReAuth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, api, extraOptions) => {
   const result = await baseQuery(args, api, extraOptions);
   if (result.error && result.error.status === 401) {
-    const loggedInUsername: string = getDataFromSessionStorage('loggedInuser');
-    await baseQuery(`/auth/refresh-token/${loggedInUsername}`, api, extraOptions);
+    const loggedInUsername: string | null = getDataFromSessionStorage('loggedInuser');
+    if (loggedInUsername) {
+      const refresh = await baseQuery({
+        url: `/auth/refresh-token/${encodeURIComponent(loggedInUsername)}`,
+        method: 'POST',
+        timeout: 10_000
+      }, api, extraOptions);
+      if (!refresh.error) return baseQuery(args, api, extraOptions);
+      const refreshStatus = refresh.error.status;
+      if (refreshStatus === 'FETCH_ERROR' || refreshStatus === 'TIMEOUT_ERROR' ||
+          (typeof refreshStatus === 'number' && refreshStatus >= 500)) {
+        return refresh;
+      }
+    }
   }
   return result;
 };

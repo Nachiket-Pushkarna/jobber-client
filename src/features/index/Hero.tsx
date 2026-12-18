@@ -4,8 +4,7 @@ import TextInput from 'src/shared/inputs/TextInput';
 import Typed from 'typed.js';
 import { v4 as uuidv4 } from 'uuid';
 import { FaSearch } from 'react-icons/fa';
-import { replaceSpacesWithDash } from 'src/shared/utils/utils.service';
-import { createSearchParams, NavigateFunction, useNavigate } from 'react-router-dom';
+import { createSearchParams, Link, NavigateFunction, useNavigate } from 'react-router-dom';
 
 type Category = {
   id: string;
@@ -26,7 +25,7 @@ const Hero: FC = (): ReactElement => {
   const navigate: NavigateFunction = useNavigate();
 
   const navigateToSearchPage = (): void => {
-    const url = `/gigs/search?${createSearchParams({ query: searchTerm.trim() })}`;
+    const url = `/search/gigs?${createSearchParams({ query: searchTerm.trim() })}`;
     navigate(url);
   };
 
@@ -103,12 +102,12 @@ const Hero: FC = (): ReactElement => {
                   key={category.id}
                   className="min-w-[9rem] flex-1 cursor-pointer rounded-full border border-gray-200 px-4 py-3 duration-300 hover:border-cyan-400 hover:shadow-lg hover:shadow-cyan-600/20 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-cyan-300/30"
                 >
-                  <a
-                    href={`/search/categories/${replaceSpacesWithDash(category.slug)}`}
+                  <Link
+                    to={`/categories/${category.slug}`}
                     className="block truncate whitespace-nowrap text-center text-sm font-medium dark:text-white"
                   >
                     {category.name}
-                  </a>
+                  </Link>
                 </div>
               ))}
             </div>

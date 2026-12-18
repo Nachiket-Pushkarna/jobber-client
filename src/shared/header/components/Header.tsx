@@ -1,16 +1,16 @@
-import { FC, lazy, LazyExoticComponent, useState } from 'react';
+import { FC, useState } from 'react';
 import { IHeader, IHeaderModalProps } from '../interfaces/header.interface';
 import { Link } from 'react-router-dom';
-import { IButtonProps } from 'src/shared/shared.interface';
+import { FaBars } from 'react-icons/fa';
 import LoginModal from 'src/features/auth/components/Login';
 import RegisterModal from 'src/features/auth/components/Register';
 import ForgotPasswordModal from 'src/features/auth/components/ForgotPassword';
+import { saveToLocalStorage } from 'src/shared/utils/utils.service';
 
-const Button: LazyExoticComponent<FC<IButtonProps>> = lazy(
-  () => import('src/shared/button/button'),
-);
+import HeaderSideBar from './mobile/HeaderSideBar';
 
 const Header: FC<IHeader> = ({ navClass }) => {
+  const [openSidebar, setOpenSidebar] = useState(false);
   const [showModal, setShowModal] = useState<IHeaderModalProps>({
     login: false,
     register: false,
@@ -18,6 +18,9 @@ const Header: FC<IHeader> = ({ navClass }) => {
   });
   return (
     <>
+      {openSidebar && (
+        <HeaderSideBar setShowRegisterModal={setShowModal} setShowLoginModal={setShowModal} setOpenSidebar={setOpenSidebar} />
+      )}
     
       {showModal.login && (
         <LoginModal
@@ -53,18 +56,21 @@ const Header: FC<IHeader> = ({ navClass }) => {
                 >
                   Jobber
                 </Link>
-                <div className="peer-checked:hamburger relative z-20 -mr-6 block cursor-pointer p-6 lg:hidden">
-                  <Button
-                    className="m-auto h-0.5 w-5 rounded transition duration-300"
-                    label="label"
-                  />
-                </div>
+                <button type="button" aria-label="Open navigation menu" aria-expanded={openSidebar} onClick={() => setOpenSidebar(true)} className="rounded p-3 text-sky-600 lg:hidden">
+                  <FaBars size={24} />
+                </button>
               </div>
               <div className="navmenu mb-16 hidden w-full cursor-pointer flex-wrap items-center justify-end space-y-8 rounded-3xl border border-gray-100 bg-white p-6 shadow-2xl shadow-gray-300/20 dark:border-gray-700 dark:bg-gray-800 dark:shadow-none md:flex-nowrap lg:m-0 lg:flex lg:w-7/12 lg:space-y-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
                 <div className="text-gray-600 dark:text-gray-300 lg:pr-4">
                   <ul className="space-y-6 text-base font-medium tracking-wide lg:flex lg:space-y-0 lg:text-sm">
                     <li>
-                      <div className="hover:text-primary dark:hover:text-primaryLight block transition md:px-4">
+                      <div
+                        onClick={() => {
+                          setShowModal((item: IHeaderModalProps) => ({ ...item, register: true }));
+                          saveToLocalStorage('becomeASeller', JSON.stringify(true));
+                        }}
+                        className="hover:text-primary dark:hover:text-primaryLight block transition md:px-4"
+                      >
                         <span>Become a Seller</span>
                       </div>
                     </li>

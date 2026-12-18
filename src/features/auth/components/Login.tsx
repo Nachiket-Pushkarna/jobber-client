@@ -1,4 +1,4 @@
-import { ChangeEvent, FC, ReactElement, useState } from 'react';
+import { ChangeEvent, FC, FormEvent, ReactElement, useState } from 'react';
 import { FaEye, FaEyeSlash, FaTimes } from 'react-icons/fa';
 import Alert from 'src/shared/alert/Alert';
 import Button from 'src/shared/button/button';
@@ -16,6 +16,7 @@ import { updateHeader } from 'src/shared/header/reducers/header.reducer';
 import { updateCategoryContainer } from 'src/shared/header/reducers/category.reducer';
 import { saveToSessionStorage } from 'src/shared/utils/utils.service';
 import { ISignInPayload } from '../interfaces/auth.interface';
+import { getAuthErrorMessage } from '../utils/getAuthErrorMessage';
 
 const LoginModal: FC<IModalBgProps> = ({ onClose, onToggle, onTogglePassword }): ReactElement => {
 
@@ -28,8 +29,14 @@ const LoginModal: FC<IModalBgProps> = ({ onClose, onToggle, onTogglePassword }):
   const [signIn, { isLoading }] = useSignInMutation();
   const dispatch = useAppDispatch();
   const [schemaValidation] = useAuthSchema({ schema: loginUserSchema, userInfo });
+  const isSubmitDisabled = !userInfo.username || !userInfo.password || isLoading;
 
-  const onLoginUser = async (): Promise<void> => {
+  const onLoginUser = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    if (isSubmitDisabled) {
+      return;
+    }
+
     try {
       const isValid: boolean = await schemaValidation();
       if (isValid) {
@@ -54,19 +61,20 @@ const LoginModal: FC<IModalBgProps> = ({ onClose, onToggle, onTogglePassword }):
         dispatch(updateCategoryContainer(true));
         saveToSessionStorage(JSON.stringify(true), JSON.stringify(result.user?.username));
       }
-    } catch (error) {
-      setAlertMessage(error?.data.message);
+    } catch (error: unknown) {
+      setAlertMessage(getAuthErrorMessage(error, 'Unable to sign in. Please check your details and try again.'));
     }
   };
 
   return (
     <ModalBg>
       <div className="relative top-[20%] mx-auto w-11/12 max-w-md rounded-lg bg-white md:w-2/3">
-        <div className="relative px-5 py-5">
+        <form className="relative px-5 py-5" onSubmit={onLoginUser}>
           <div className="mb-5 flex justify-between text-2xl font-bold text-gray-600">
             <h1 className="flex w-full justify-center">Sign In to Jobber</h1>
             <Button
               testId="closeModal"
+              type="button"
               className="cursor-pointer rounded text-gray-400 hover:text-gray-600"
               role="button"
               label={<FaTimes className="icon icon-tabler icon-tabler-x" />}
@@ -76,7 +84,7 @@ const LoginModal: FC<IModalBgProps> = ({ onClose, onToggle, onTogglePassword }):
           {alertMessage && <Alert type="error" message={alertMessage} />}
           <div>
             <label
-              htmlFor="email or username"
+              htmlFor="username"
               className="text-sm font-bold leading-tight tracking-normal text-gray-800"
             >
               Email or username
@@ -134,15 +142,14 @@ const LoginModal: FC<IModalBgProps> = ({ onClose, onToggle, onTogglePassword }):
           <div className="flex w-full items-center justify-center">
             <Button
               testId="submit"
-              disabled={!userInfo.username || !userInfo.password}
-              className={`text-md block w-full cursor-pointer rounded bg-sky-500 px-8 py-2 text-center font-bold text-white hover:bg-sky-400 focus:outline-none ${!userInfo.username || !userInfo.password ? 'cursor-not-allowed' : 'cursor-pointer'
+              type="submit"
+              disabled={isSubmitDisabled}
+              className={`text-md block w-full rounded bg-sky-500 px-8 py-2 text-center font-bold text-white hover:bg-sky-400 focus:outline-none ${isSubmitDisabled ? 'cursor-not-allowed' : 'cursor-pointer'
                 }`}
               label={`${isLoading ? 'LOGIN IN PROGRESS...' : 'LOGIN'}`}
-              onClick={onLoginUser}
-
             />
           </div>
-        </div>
+        </form>
         <hr />
         <div className="px-5 py-4">
           <div className="ml-2 flex w-full justify-center text-sm font-medium">

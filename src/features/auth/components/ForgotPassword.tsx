@@ -1,4 +1,4 @@
-import { ChangeEvent, FC, ReactElement, useState } from 'react';
+import { ChangeEvent, FC, FormEvent, ReactElement, useState } from 'react';
 import { FaTimes } from 'react-icons/fa';
 import Alert from 'src/shared/alert/Alert';
 import Button from 'src/shared/button/button';
@@ -9,6 +9,7 @@ import { IResponse } from 'src/shared/shared.interface';
 
 import { AUTH_FETCH_STATUS } from '../interfaces/auth.interface';
 import { useForgotPasswordMutation } from '../services/auth.service';
+import { getAuthErrorMessage } from '../utils/getAuthErrorMessage';
 
 const ForgotPasswordModal: FC<IModalBgProps> = ({ onClose, onToggle }): ReactElement => {
   const [alertMessage, setAlertMessage] = useState<string>('');
@@ -16,13 +17,14 @@ const ForgotPasswordModal: FC<IModalBgProps> = ({ onClose, onToggle }): ReactEle
   const [email, setEmail] = useState<string>('');
   const [forgotPassword, { isLoading }] = useForgotPasswordMutation();
 
-  const onHandleSubmit = async (): Promise<void> => {
+  const onHandleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
     try {
-      const result: IResponse = await forgotPassword(email).unwrap();
-      setAlertMessage(`${result.message}`);
+      const result: IResponse = await forgotPassword(email.trim()).unwrap();
+      setAlertMessage(result.message ?? 'If the account exists, a password reset email will be sent.');
       setStatus(AUTH_FETCH_STATUS.SUCCESS);
-    } catch (error) {
-      setAlertMessage(error?.data.message);
+    } catch (error: unknown) {
+      setAlertMessage(getAuthErrorMessage(error, 'Could not request a password reset. Please try again.'));
       setStatus(AUTH_FETCH_STATUS.ERROR);
     }
   };
@@ -45,28 +47,32 @@ const ForgotPasswordModal: FC<IModalBgProps> = ({ onClose, onToggle }): ReactEle
           <div className="mb-5 w-full text-center text-base font-normal text-gray-600">
             Please enter your email address and we'll send you a link to reset your password.
           </div>
-          <div>
+          <form onSubmit={onHandleSubmit}>
             <TextInput
+              id="forgot-password-email"
               name="email"
               type="email"
               value={email}
+              required
               className="mb-5 mt-2 flex h-10 w-full items-center rounded border border-gray-300 pl-3 text-sm font-normal text-gray-600 focus:border focus:border-sky-500/50 focus:outline-none"
               placeholder="Enter email"
               onChange={(event: ChangeEvent) => {
                 setEmail((event.target as HTMLInputElement).value);
+                setAlertMessage('');
+                setStatus(AUTH_FETCH_STATUS.IDLE);
               }}
             />
-          </div>
-          <div className="flex w-full items-center justify-center">
-            <Button
-              disabled={!email}
-              className={`text-md block w-full cursor-pointer rounded bg-sky-500 px-8 py-2 text-center font-bold text-white hover:bg-sky-400 focus:outline-none ${
-                !email ? 'cursor-not-allowed' : 'cursor-pointer'
-              }`}
-              label={`${isLoading ? 'FORGOT PASSWORD IN PROGRESS...' : 'FORGOT PASSWORD'}`}
-              onClick={onHandleSubmit}
-            />
-          </div>
+            <div className="flex w-full items-center justify-center">
+              <Button
+                type="submit"
+                disabled={!email.trim() || isLoading}
+                className={`text-md block w-full rounded bg-sky-500 px-8 py-2 text-center font-bold text-white hover:bg-sky-400 focus:outline-none ${
+                  !email.trim() || isLoading ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
+                }`}
+                label={isLoading ? 'SENDING RESET LINK…' : 'SEND RESET LINK'}
+              />
+            </div>
+          </form>
         </div>
         <hr />
         <div className="px-5 py-4">

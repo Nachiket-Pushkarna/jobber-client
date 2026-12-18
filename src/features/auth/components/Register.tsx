@@ -19,6 +19,7 @@ import { addAuthUser } from '../reducers/auth.reducer'
 import { updateLogout } from '../reducers/logout.reducer'
 import { updateHeader } from 'src/shared/header/reducers/header.reducer'
 import { updateCategoryContainer } from 'src/shared/header/reducers/category.reducer'
+import { getAuthErrorMessage } from '../utils/getAuthErrorMessage'
 
 const RegisterModal: FC<IModalBgProps> = ({ onClose, onToggle }): ReactElement => {
   const [step, setStep] = useState<number>(1);
@@ -41,7 +42,11 @@ const RegisterModal: FC<IModalBgProps> = ({ onClose, onToggle }): ReactElement =
 
   const handleFileChange = async (event: ChangeEvent): Promise<void> => {
     const target: HTMLInputElement = event.target as HTMLInputElement;
-    const file: File = target.files[0];
+    const file: File | undefined = target.files?.[0];
+    if (!file) {
+      setShowImageSelect(false);
+      return;
+    }
     const isValid = checkImage(file, 'image');
     if (isValid) {
       const dataImage: string | ArrayBuffer | null = await readAsBase64(file);
@@ -77,8 +82,8 @@ const RegisterModal: FC<IModalBgProps> = ({ onClose, onToggle }): ReactElement =
         dispatch(updateCategoryContainer(true));
         saveToSessionStorage(JSON.stringify(true), JSON.stringify(result.user?.username));
       }
-    } catch (error) {
-      setAlertMessage(error?.data?.message ?? 'Signup failed. Please try again.');
+    } catch (error: unknown) {
+      setAlertMessage(getAuthErrorMessage(error, 'Signup failed. Please try again.'));
     }
   };
 

@@ -1,86 +1,51 @@
-import { orderBy } from 'lodash';
-import { FC, ReactElement, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { FaRegEnvelope, FaRegEnvelopeOpen } from 'react-icons/fa';
-import { NavigateFunction, useNavigate } from 'react-router-dom';
-
-
-import { showErrorToast } from 'src/shared/utils/utils.service';
-import { RootState, useAppSelector } from 'src/store/store';
-
-import { v4 as uuidv4 } from 'uuid';
-
-import { IHomeHeaderProps } from '../interfaces/header.interface';
-import { IOrderNotifcation } from '@nachiket-pushkarna/jobber-shared';  
+import type { OrderBellNotification } from 'src/features/order/services/notification.service';
 import { TimeAgo } from 'src/shared/utils/timeago.utils';
 
-const NotificationDropdown: FC<IHomeHeaderProps> = ({ setIsNotificationDropdownOpen }): ReactElement => {
-  const authUser = useAppSelector((state: RootState) => state.authUser);
-  const [notifications, setNotifications] = useState<IOrderNotifcation[]>([]);
-  const navigate: NavigateFunction = useNavigate();
-  const { data, isSuccess } = useGetNotificationsByIdQuery(`${authUser.username}`, { refetchOnMountOrArgChange: true });
-  const [markUnReadNotification] = useMarkUnreadNotificationMutation();
+interface NotificationDropdownProps {
+  notifications: OrderBellNotification[];
+  username: string;
+  statusMessage: string;
+  onSelect: (notification: OrderBellNotification) => void;
+}
 
-  const markNotificationAsRead = async (notificationId: string): Promise<void> => {
-    try {
-      await markUnReadNotification(notificationId).unwrap();
-    } catch (error) {
-      showErrorToast('Error');
-    }
-  };
+const NotificationDropdown = ({ notifications, username, statusMessage, onSelect }: NotificationDropdownProps) => (
+  <div className="rounded border border-gray-200 bg-white shadow-md">
+    <h2 className="border-b border-gray-200 px-4 py-2 text-center font-medium text-gray-700">Notifications</h2>
+    <div className="max-h-[min(24rem,60vh)] overflow-y-auto">
+      {notifications.map((item) => {
+        const isSender = item.senderUsername.toLowerCase() === username.toLowerCase();
+        const name = isSender ? item.receiverUsername : item.senderUsername;
+        const picture = isSender ? item.receiverPicture : item.senderPicture;
+        const destination = item.orderId
+          ? `/orders/${encodeURIComponent(item.orderId)}/activities`
+          : item.conversationId && `/inbox/${encodeURIComponent(name.toLowerCase())}/${encodeURIComponent(item.conversationId)}`;
+        if (!destination) return null;
 
-  useEffect(() => {
-    if (isSuccess) {
-      const sortedNotifications: IOrderNotifcation[] = orderBy(data.notifications, ['createdAt'], ['desc']) as IOrderNotifcation[];
-      setNotifications(sortedNotifications);
-    }
-  }, [isSuccess, data?.notifications]);
-
-  return (
-    <div className="border-grey z-20 max-h-[470px] flex flex-col justify-between rounded shadow-md border border-grey bg-white">
-      <div className="block px-4 py-2 font-medium text-center text-gray-700 border-b border-grey">Notifications</div>
-      <div className="h-96 overflow-y-scroll">
-        {notifications.length > 0 &&
-          notifications.map((data: IOrderNotifcation) => (
-            <div
-              key={uuidv4()}
-              className="border-grey max-h-[90px] border-b py-2 text-left hover:bg-gray-50"
-              onClick={() => {
-                if (setIsNotificationDropdownOpen) {
-                  setIsNotificationDropdownOpen(false);
-                }
-                navigate(`/orders/${data.orderId}/activities`);
-                markNotificationAsRead(`${data._id}`);
-              }}
-            >
-              <div className="flex px-4">
-                <div className="flex-shrink-0 mt-1">
-                  <img
-                    className="rounded-full w-11 h-11 object-cover"
-                    src={data.senderUsername === authUser?.username ? data.receiverPicture : data.senderPicture}
-                    alt=""
-                  />
-                </div>
-                <div className="w-full pl-3 pt-2">
-                  <div className="text-[13px] font-normal leading-4 flex justify-between">
-                    <div className="font-normal w-[85%]">
-                      <span className="font-bold pr-1">
-                        {data.senderUsername === authUser?.username ? data.receiverUsername : data.senderUsername}
-                      </span>
-                      {data.message}
-                    </div>
-                    {!data.isRead ? <FaRegEnvelope className="text-sky-400 mt-1" /> : <FaRegEnvelopeOpen className="text-gray-200 mt-1" />}
-                  </div>
-                  <div className="flex gap-2 text-[11px]">
-                    <span className="font-normal text-[#b5b6ba]">{TimeAgo.transform(data?.createdAt)}</span>
-                  </div>
-                </div>
-              </div>
+        return (
+          <Link
+            key={item._id}
+            to={destination}
+            onClick={() => onSelect(item)}
+            className={`flex items-start gap-3 border-b border-gray-200 px-4 py-3 text-sm last:border-b-0 hover:bg-gray-50 ${item.isRead ? '' : 'bg-sky-50'}`}
+          >
+            {picture && <img className="h-10 w-10 shrink-0 rounded-full object-cover" src={picture} alt="" />}
+            <div className="min-w-0 flex-1 break-words">
+              <p><strong>{name}</strong> {item.message}</p>
+              <p className="mt-1 text-xs text-gray-500">{TimeAgo.transform(item.createdAt)}</p>
             </div>
-          ))}
-        {notifications.length === 0 && <div className="flex h-full items-center justify-center">No notifications to show</div>}
-      </div>
+            {item.isRead ? (
+              <FaRegEnvelopeOpen aria-label="Read" className="mt-1 shrink-0 text-gray-400" />
+            ) : (
+              <FaRegEnvelope aria-label="Unread" className="mt-1 shrink-0 text-sky-600" />
+            )}
+          </Link>
+        );
+      })}
+      {notifications.length === 0 && <p role="status" className="px-4 py-8 text-center text-sm text-gray-600">{statusMessage}</p>}
     </div>
-  );
-};
+  </div>
+);
 
 export default NotificationDropdown;

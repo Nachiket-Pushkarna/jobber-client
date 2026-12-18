@@ -12,7 +12,7 @@ export const authApi = api.injectEndpoints({
           body
         };
       },
-      invalidatesTags: ['Auth']
+      invalidatesTags: ['Auth', 'Currentuser']
     }),
     signIn: build.mutation<IResponse, ISignInPayload>({
       query(body: ISignInPayload) {
@@ -22,7 +22,7 @@ export const authApi = api.injectEndpoints({
           body
         };
       },
-      invalidatesTags: ['Auth']
+      invalidatesTags: ['Auth', 'Currentuser']
     }),
     logout: build.mutation<IResponse, void>({
       query() {
@@ -67,15 +67,15 @@ export const authApi = api.injectEndpoints({
     resetPassword: build.mutation<IResponse, { password: string; confirmPassword: string; token: string }>({
       query(data) {
         return {
-          url: `auth/reset-password/${data.token}`,
+          url: `auth/reset-password/${encodeURIComponent(data.token)}`,
           method: 'PUT',
-          body: data
+          body: { password: data.password, confirmPassword: data.confirmPassword }
         };
       },
       invalidatesTags: ['Auth']
     }),
     checkCurrentUser: build.query<IResponse, void>({
-      query: () => 'auth/currentuser',
+      query: () => ({ url: 'auth/currentuser', timeout: 10_000 }),
       providesTags: ['Currentuser']
     }),
     getLoggedInUser: build.query<IResponse, void>({

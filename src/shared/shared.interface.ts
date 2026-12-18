@@ -122,6 +122,7 @@ export interface ITextInputProps {
   style?: CSSProperties;
   readOnly?: boolean;
   checked?: boolean;
+  required?: boolean;
   rows?: number;
   autoFocus?: boolean;
   maxLength?: number;

@@ -14,6 +14,7 @@ const TextInput: ForwardRefExoticComponent<
       value={props.value}
       readOnly={props.readOnly}
       checked={props.checked}
+      required={props.required}
       className={props.className}
       maxLength={props.maxLength}
       style={props.style}

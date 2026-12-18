@@ -8,7 +8,15 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://localhost:4000',
-        changeOrigin: true
+        changeOrigin: true,
+        configure: (proxy) => {
+          // The local SSH tunnel is HTTP, but the production gateway expects
+          // HTTPS for its Secure session cookie. Tell Express that TLS ended
+          // at the local development proxy.
+          proxy.on('proxyReq', (proxyReq) => {
+            proxyReq.setHeader('X-Forwarded-Proto', 'https');
+          });
+        }
       }
     }
   },

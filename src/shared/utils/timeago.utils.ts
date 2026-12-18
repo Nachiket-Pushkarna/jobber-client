@@ -36,6 +36,9 @@ export class TimeAgo {
 
   static dayMonthYear(value: string): string {
     const date: Date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
     return format(date, 'd MMMM, yyyy');
   }
 
@@ -50,8 +53,8 @@ export class TimeAgo {
   }
 
   static compareDates(date1: string, date2: string): number {
-    const firstDate: string = format(new Date(date1), 'd/MM/yyyy');
-    const secondDate: string = format(new Date(date2), 'd/MM/yyyy');
+    const firstDate: string = format(new Date(date1), 'yyyy-MM-dd');
+    const secondDate: string = format(new Date(date2), 'yyyy-MM-dd');
     if (firstDate > secondDate) {
       return -1;
     } else if (firstDate < secondDate) {

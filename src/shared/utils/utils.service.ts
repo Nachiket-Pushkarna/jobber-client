@@ -1,18 +1,35 @@
+import { IOrderDocument } from '@nachiket-pushkarna/jobber-shared';
 import { Dispatch } from '@reduxjs/toolkit';
+import axios, { AxiosResponse } from 'axios';
 import * as countries from 'i18n-iso-countries';
 import type { LocalizedCountryNames } from 'i18n-iso-countries';
 import en from 'i18n-iso-countries/langs/en.json';
+import { filter } from 'lodash';
+import { millify } from 'millify';
 import { NavigateFunction } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { logout } from 'src/features/auth/reducers/logout.reducer';
 import { authApi } from 'src/features/auth/services/auth.service';
 import { api } from 'src/store/api';
+import { getDataFromSessionStorage, saveToSessionStorage } from './session-storage';
 
+export { getDataFromSessionStorage, saveToSessionStorage } from './session-storage';
 
 countries.registerLocale(en);
 
 export const lowerCase = (str: string): string => {
   return str.toLowerCase();
+};
+
+export const reactQuillUtils = () => {
+  const modules = {
+    toolbar: [
+      ['bold', 'italic'],
+      [{ list: 'ordered' }, { list: 'bullet' }]
+    ]
+  };
+  const formats: string[] = ['bold', 'italic', 'list', 'bullet'];
+  return { modules, formats };
 };
 
 export const firstLetterUppercase = (str: string): string => {
@@ -52,6 +69,17 @@ export const categories = (): string[] => {
     'Business',
   ];
 };
+export const bytesToSize = (bytes: number): string => {
+  const sizes: string[] = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+  if (bytes === 0) {
+    return 'n/a';
+  }
+  const i = parseInt(`${Math.floor(Math.log(bytes) / Math.log(1024))}`, 10);
+  if (i === 0) {
+    return `${bytes} ${sizes[i]}`;
+  }
+  return `${(bytes / 1024 ** i).toFixed(1)} ${sizes[i]}`;
+};
 
 export const expectedGigDelivery = (): string[] => {
   return [
@@ -78,15 +106,15 @@ export const countriesList = (): string[] => {
   return Object.values(countriesObj);
 };
 
-export const saveToSessionStorage = (data: string, username: string): void => {
-  window.sessionStorage.setItem('isLoggedIn', data);
-  window.sessionStorage.setItem('loggedInuser', username);
+export const saveToLocalStorage = (key: string, data: string): void => {
+  window.localStorage.setItem(key, data);
 };
 
-export const getDataFromSessionStorage = (key: string) => {
-  const data = window.sessionStorage.getItem(key) as string;
+export const getDataFromLocalStorage = (key: string) => {
+  const data = window.localStorage.getItem(key) as string;
   return JSON.parse(data);
 };
+
 
 export const deleteFromLocalStorage = (key: string): void => {
   window.localStorage.removeItem(key);
@@ -130,3 +158,73 @@ export const showErrorToast = (message: string): void => {
     theme: 'colored'
   });
 };
+
+export const orderTypes = (status: string, orders: IOrderDocument[]): number => {
+  const orderList: IOrderDocument[] = orders.filter((order: IOrderDocument) => lowerCase(order.status) === lowerCase(status));
+  return orderList.length;
+};
+
+export const yearsList = (maxOffset: number): string[] => {
+  const years: string[] = [];
+  const currentYear: number = new Date().getFullYear();
+  for (let i = 0; i <= maxOffset; i++) {
+    const year: number = currentYear - i;
+    years.push(`${year}`);
+  }
+  return years;
+};
+
+export const degreeList = (): string[] => {
+  return ['Associate', 'B.A.', 'B.Sc.', 'M.A.', 'M.B.A.', 'M.Sc.', 'J.D.', 'M.D.', 'Ph.D.', 'LLB', 'Certificate', 'Other'];
+};
+
+export const languageLevel = (): string[] => {
+  return ['Basic', 'Conversational', 'Fluent', 'Native'];
+};
+
+export const rating = (num: number): number => {
+  if (num) {
+    return Math.round(num * 10) / 10;
+  }
+  return 0.0;
+};
+
+export const shortenLargeNumbers = (data: number | undefined): string => {
+  if (data === undefined) {
+    return '0';
+  }
+  return millify(data, { precision: 0 });
+};
+
+export const sellerOrderList = (status: string, orders: IOrderDocument[]): IOrderDocument[] => {
+  const orderList: IOrderDocument[] = filter(orders, (order: IOrderDocument) => lowerCase(order.status) === lowerCase(status));
+  return orderList;
+};
+
+export const isFetchBaseQueryError = (error: unknown): error is { status: unknown; data: unknown } => {
+  return typeof error === 'object' && error !== null && 'status' in error && 'data' in error;
+};
+
+export const getFileBlob = async (url: string): Promise<AxiosResponse> => {
+  const response: AxiosResponse = await axios.get(url, { responseType: 'blob' });
+  return response;
+};
+
+export const downloadFile = (blobUrl: string, fileName: string): void => {
+  const link: HTMLAnchorElement = document.createElement('a');
+  link.href = blobUrl;
+  link.setAttribute('download', `${fileName}`);
+  // Append to html link element page
+  document.body.appendChild(link);
+  // Start download
+  link.click();
+  // Clean up and remove link
+  if (link.parentNode) {
+    link.parentNode.removeChild(link);
+  }
+};
+
+export const generateRandomNumber = (length: number): number => {
+  return Math.floor(Math.random() * (9 * Math.pow(10, length - 1))) + Math.pow(10, length - 1);
+};
+

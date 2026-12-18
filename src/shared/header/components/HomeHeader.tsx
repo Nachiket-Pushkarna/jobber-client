@@ -1,10 +1,10 @@
 import { FC, ReactElement, useRef, useState } from 'react'
-import { FaAngleLeft, FaAngleRight, FaBars, FaRegBell, FaRegEnvelope, FaTimes } from 'react-icons/fa'
+import { FaAngleLeft, FaAngleRight, FaBars, FaRegEnvelope, FaTimes } from 'react-icons/fa'
 import { Link } from 'react-router-dom'
 import Button from 'src/shared/button/button'
-import { categories, replaceSpacesWithDash, showErrorToast, showSuccessToast } from 'src/shared/utils/utils.service'
+import { categories, lowerCase, replaceSpacesWithDash, showErrorToast, showSuccessToast } from 'src/shared/utils/utils.service'
 import { IHomeHeaderProps } from '../interfaces/header.interface'
-import { RootState, useAppDispatch, useAppSelector } from 'src/store/store'
+import {  RootState, useAppDispatch, useAppSelector } from 'src/store/store'
 import Banner from 'src/shared/banner/Banner'
 import { IResponse } from 'src/shared/shared.interface'
 import { addAuthUser } from 'src/features/auth/reducers/auth.reducer'
@@ -13,25 +13,17 @@ import { updateHeader } from '../reducers/header.reducer'
 import { updateCategoryContainer } from '../reducers/category.reducer'
 import HeaderSearchInput from './HeaderSearchInput'
 import MobileHeaderSearchInput from './MobileHeaderSearchInput'
-import useDetectOutsideClick from 'src/shared/hooks/useDetectOutsideClick'
-import { Transition } from '@headlessui/react'
+import { Popover } from '@headlessui/react'
 import { v4 as uuidv4 } from 'uuid';
+import SettingsDropdown from './SettingsDropdown'
+import HomeHeaderSideBar from './mobile/HomeHeaderSideBar'
+import MessageDropdown from './MessageDropDown'
+import NotificationBell from './NotificationBell'
+
 
 const HomeHeader: FC<IHomeHeaderProps> = ({ showCategoryContainer }): ReactElement => {
 
   const [openSidebar, setOpenSidebar] = useState<boolean>(false);
-
-  const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
-  const [isNotificationDropdownOpen, setIsNotificationDropdownOpen] = useDetectOutsideClick(notificationDropdownRef, false);
-
-  const orderDropdownRef = useRef<HTMLDivElement | null>(null);
-  const [isOrderDropdownOpen, setIsOrderDropdownOpen] = useDetectOutsideClick(orderDropdownRef, false);
-
-  const messageDropdownRef = useRef<HTMLDivElement | null>(null);
-  const [isMessageDropdownOpen, setIsMessageDropdownOpen] = useDetectOutsideClick(messageDropdownRef, false);
-
-  const settingsDropdownRef = useRef<HTMLDivElement | null>(null);
-  const [isSettingsDropdown, setIsSettingsDropdown] = useDetectOutsideClick(settingsDropdownRef, false);
 
   const navElement = useRef<HTMLDivElement | null>(null);
 
@@ -39,8 +31,19 @@ const HomeHeader: FC<IHomeHeaderProps> = ({ showCategoryContainer }): ReactEleme
 
   const authUser = useAppSelector((state: RootState) => state.authUser);
   const logout = useAppSelector((state: RootState) => state.logout);
+  const buyer = useAppSelector((state: RootState) => state.buyer);
+  const seller = useAppSelector((state: RootState) => state.seller);
+  const notification = useAppSelector((state: RootState) => state.notification);
   const dispatch = useAppDispatch();
   const [resendEmail] = useResendEmailMutation();
+  const hasSellerProfile = Boolean(buyer?.isSeller || seller?._id);
+  const sellerId = seller?._id?.toString();
+  const sellerDashboardUrl = sellerId
+    ? `/${lowerCase(`${seller?.username ?? authUser.username}`)}/${sellerId}/seller_dashboard`
+    : undefined;
+  const ordersUrl = hasSellerProfile
+    ? sellerDashboardUrl
+    : buyer?._id ? `/users/${lowerCase(`${buyer.username}`)}/${buyer._id}/orders` : undefined;
 
   const onResendEmail = async (): Promise<void> => {
     try {
@@ -66,22 +69,20 @@ const HomeHeader: FC<IHomeHeaderProps> = ({ showCategoryContainer }): ReactEleme
     }
   };
 
-  const toggleNotificationDropdown = (): void => {
-    setIsNotificationDropdownOpen(!isNotificationDropdownOpen);
-    setIsOrderDropdownOpen(false);
-    setIsMessageDropdownOpen(false);
-    setIsSettingsDropdown(false);
+  const openMessageDropdown = (): void => {
     dispatch(updateHeader('home'));
     dispatch(updateCategoryContainer(true));
   };
 
   return (
-    <header>
+    <>
+    {openSidebar && <HomeHeaderSideBar setOpenSidebar={setOpenSidebar} />}
+    <Popover.Group as="header">
       <nav
         className="navbar peer-checked:navbar-active relative z-[120] w-full border-b bg-white shadow-2xl shadow-gray-600/5 backdrop-blur dark:shadow-none">
         {!logout && authUser && !authUser.emailVerified && (
           <Banner
-            bgColor="bg-warning"
+            bgColor="alert-warning"
             showLink={true}
             linkText="Resend email"
             text="Please verify your email before you proceed."
@@ -115,119 +116,126 @@ const HomeHeader: FC<IHomeHeaderProps> = ({ showCategoryContainer }): ReactEleme
                   </Link>
                   <HeaderSearchInput />
                 </div>
+                <div className="ml-2 flex items-center lg:hidden"><NotificationBell /></div>
               </div>
               <MobileHeaderSearchInput setOpenSidebar={setOpenSidebar} />
             </div>
             <div
-              className="navmenu mb-16 hidden w-full cursor-pointer flex-wrap items-center justify-end space-y-8 rounded-3xl border border-gray-100 bg-white p-6 shadow-2xl shadow-gray-300/20 dark:border-gray-700 dark:bg-gray-800 dark:shadow-none md:flex-nowrap lg:m-0 lg:flex lg:w-6/12 lg:space-y-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+              className="navmenu mb-16 hidden w-full cursor-pointer flex-wrap items-center justify-end space-y-8 rounded-3xl border border-gray-100 bg-white p-6 shadow-2xl shadow-gray-300/20 md:flex-nowrap lg:m-0 lg:flex lg:w-6/12 lg:space-y-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
               <div className="text-[#74767e] lg:pr-4">
                 <ul className="flex text-base font-medium">
-                  <li className="relative z-50 flex cursor-pointer items-center">
-                    <Button 
-                    className="px-4" 
-                    onClick={toggleNotificationDropdown}
-                    label={
-                    <>
-                      <FaRegBell />
-                      <span
-                        className="absolute -top-0 right-0 mr-3 inline-flex h-[6px] w-[6px] items-center justify-center rounded-full bg-[#ff62ab]">
-                        </span>
-                    </>
-                    }
-                    />
-                    <Transition ref={notificationDropdownRef} show={isNotificationDropdownOpen}
-                      enter="transition ease-out duration-200" enterFrom="opacity-0 translate-y-1"
-                      enterTo="opacity-100 translate-y-0" leave="transition ease-in duration-150"
-                      leaveFrom="opacity-100 translate-y-0" leaveTo="opacity-0 translate-y-1">
-                      <div className="absolute right-0 mt-5 w-96">
-                        {/* <!-- NotificationDropdown --> */}
-                      </div>
-                    </Transition>
+                  <li className="flex items-center">
+                    <NotificationBell />
                   </li>
-                  <li className="relative z-50 flex cursor-pointer items-center">
-                    <Button className="relative px-4" label={<>
-                      <FaRegEnvelope />
-                      <span
-                        className="absolute -top-1 right-0 mr-2 inline-flex h-[6px] w-[6px] items-center justify-center rounded-full bg-[#ff62ab]"></span>
-                    </>
-                    }
-                    />
-                    <Transition ref={messageDropdownRef} show={isMessageDropdownOpen}
-                      enter="transition ease-out duration-200" enterFrom="opacity-0 translate-y-1"
-                      enterTo="opacity-100 translate-y-0" leave="transition ease-in duration-150"
-                      leaveFrom="opacity-100 translate-y-0" leaveTo="opacity-0 translate-y-1">
-                      <div className="absolute right-0 mt-5 w-96">
-                        {/* <!-- MessageDropdown --> */}
-                      </div>
-                    </Transition>
-                  </li>
-                  <li className="relative z-50 flex cursor-pointer items-center">
-                    <Button className="px-3" label={<>
-                      <span>Orders</span>
-                    </>
-                    }
-                    />
-                    <Transition ref={orderDropdownRef} show={isOrderDropdownOpen}
-                      enter="transition ease-out duration-200" enterFrom="opacity-0 translate-y-1"
-                      enterTo="opacity-100 translate-y-0" leave="transition ease-in duration-150"
-                      leaveFrom="opacity-100 translate-y-0" leaveTo="opacity-0 translate-y-1">
-                      <div className="absolute right-0 mt-5 w-96">
-                        {/* <!-- OrderDropdown --> */}
-                      </div>
-                    </Transition>
-                  </li>
-                  <li className="relative flex items-center">
-                    <Link to="/seller_onboarding"
-                      className="relative ml-auto flex h-9 items-center justify-center rounded-full bg-sky-500 text-white font-bold sm:px-6 hover:bg-sky-400">
-                      <span>Become a Seller</span>
-                    </Link>
-                  </li>
-                  <li className="relative z-50 flex cursor-pointer items-center">
-                    <Button className="relative flex gap-2 px-3 text-base font-medium" label={<>
-                      <img src="" alt="profile" className="h-7 w-7 rounded-full object-cover" />
-                      <span className="flex self-center">{authUser.username}</span>
-                    </>
-                    }
-                    />
-                    <Transition ref={settingsDropdownRef} show={isSettingsDropdown}
-                      enter="transition ease-out duration-200" enterFrom="opacity-0 translate-y-1"
-                      enterTo="opacity-100 translate-y-0" leave="transition ease-in duration-150"
-                      leaveFrom="opacity-100 translate-y-0" leaveTo="opacity-0 translate-y-1">
-                      <div className="absolute -right-48 z-50 mt-5 w-96">
-                        {/* <!-- SettingsDropdown --> */}
-                      </div>
-                    </Transition>
-                  </li>
+                  <Popover as="li" className="relative z-50 flex cursor-pointer items-center">
+                    {({ close }) => (
+                      <>
+                      <Popover.Button
+                        aria-label="Inbox"
+                        className="relative px-4"
+                        onClick={openMessageDropdown}
+                      >
+                        <FaRegEnvelope />
+                        {notification && notification.hasUnreadMessage && (
+                          <span className="absolute -top-1 right-0 mr-2 inline-flex h-[6px] w-[6px] items-center justify-center rounded-full bg-[#ff62ab]"></span>
+                        )}
+                      </Popover.Button>
+                      <Popover.Panel>
+                        <div className="absolute right-0 mt-5 w-96">
+                          <MessageDropdown setIsMessageDropdownOpen={() => close()} />
+                        </div>
+                      </Popover.Panel>
+                      </>
+                    )}
+                  </Popover>
+                  {ordersUrl && (
+                    <li className="flex items-center">
+                      <Link to={ordersUrl} className="px-3" onClick={() => {
+                        if (hasSellerProfile) {
+                          dispatch(updateHeader('sellerDashboard'));
+                          dispatch(updateCategoryContainer(false));
+                        }
+                      }}>
+                        Orders
+                      </Link>
+                    </li>
+                  )}
+                  {!hasSellerProfile && (
+                    <li className="relative flex items-center">
+                      <Link
+                        to="/seller_onboarding"
+                        className="relative ml-auto flex h-9 items-center justify-center rounded-full bg-sky-500 font-bold text-white hover:bg-sky-400 sm:px-6"
+                      >
+                        <span>Become a Seller</span>
+                      </Link>
+                    </li>
+                  )}
+                  {hasSellerProfile && sellerDashboardUrl && (
+                    <li className="relative flex items-center">
+                      <Link
+                        to={sellerDashboardUrl}
+                        onClick={() => {
+                          dispatch(updateHeader('sellerDashboard'));
+                          dispatch(updateCategoryContainer(false));
+                        }}
+                        className="relative ml-auto flex h-9 items-center justify-center rounded-full bg-sky-500 font-bold text-white hover:bg-sky-400 sm:px-6"
+                      >
+                        <span>Switch to Selling</span>
+                      </Link>
+                    </li>
+                  )}
+                  <Popover as="li" className="relative z-50 flex cursor-pointer items-center">
+                    {({ close }) => (
+                      <>
+                        <Popover.Button className="relative flex gap-2 px-3 text-base font-medium">
+                          <img src={authUser?.profilePicture} alt={`${authUser?.username ?? 'User'} profile`} className="h-7 w-7 rounded-full object-cover" />
+                          <span className="flex self-center">{authUser.username}</span>
+                        </Popover.Button>
+                        <Popover.Panel>
+                          <div className="absolute right-0 top-full z-50 mt-2 w-44">
+                            <SettingsDropdown
+                              seller={seller}
+                              buyer={buyer}
+                              authUser={authUser}
+                              type="buyer"
+                              setIsDropdownOpen={() => close()}
+                            />
+                          </div>
+                        </Popover.Panel>
+                      </>
+                    )}
+                  </Popover>
                 </ul>
               </div>
             </div>
           </div>
         </div>
 
-          {showCategoryContainer && (
-            <div className="border-grey z-40 hidden w-full border border-x-0 border-b-0 sm:flex">
-              <div className="justify-left md:justify-left container mx-auto flex px-6 lg:justify-center">
-                <span onClick={slideLeft} className="flex w-auto cursor-pointer self-center pr-1 xl:hidden">
-                  <FaAngleLeft size={20} />
-                </span>
-                <div
-                  ref={navElement}
-                  className="relative inline-block h-full w-full items-center gap-6 overflow-x-auto scroll-smooth whitespace-nowrap py-2 text-sm font-medium lg:flex lg:justify-between"
-                >
-                  {categories().map((category: string) => (
-                    <span key={uuidv4()} className="mx-4 cursor-pointer first:ml-0 hover:text-sky-400 lg:mx-0">
-                      <Link to={`/categories/${replaceSpacesWithDash(category)}`}>{category}</Link>
-                    </span>
-                  ))}
-                </div>
-                <span onClick={slideRight} className="flex w-auto cursor-pointer self-center pl-1 xl:hidden">
-                  <FaAngleRight size={20} />
-                </span>
+        {showCategoryContainer && (
+          <div className="border-grey z-40 hidden w-full border border-x-0 border-b-0 sm:flex">
+            <div className="justify-left md:justify-left container mx-auto flex px-6 lg:justify-center">
+              <span onClick={slideLeft} className="flex w-auto cursor-pointer self-center pr-1 xl:hidden">
+                <FaAngleLeft size={20} />
+              </span>
+              <div
+                ref={navElement}
+                className="relative inline-block h-full w-full items-center gap-6 overflow-x-auto scroll-smooth whitespace-nowrap py-2 text-sm font-medium lg:flex lg:justify-between"
+              >
+                {categories().map((category: string) => (
+                  <span key={uuidv4()} className="mx-4 cursor-pointer first:ml-0 hover:text-sky-400 lg:mx-0">
+                    <Link to={`/categories/${replaceSpacesWithDash(category)}`}>{category}</Link>
+                  </span>
+                ))}
               </div>
+              <span onClick={slideRight} className="flex w-auto cursor-pointer self-center pl-1 xl:hidden">
+                <FaAngleRight size={20} />
+              </span>
             </div>
-          )}
+          </div>
+        )}
       </nav>
-    </header>
+    </Popover.Group>
+    </>
   )
 }
 

@@ -1,4 +1,4 @@
-import { object, ObjectSchema, string } from 'yup';
+import { object, ObjectSchema, ref, string } from 'yup';
 
 import { IResetPassword, ISignInPayload, ISignUpPayload } from '../interfaces/auth.interface';
 
@@ -20,10 +20,13 @@ const registerUserSchema: ObjectSchema<ISignUpPayload> = object({
 });
 
 const resetPasswordSchema: ObjectSchema<IResetPassword> = object({
-  password: string().required({ password: 'Password is a required field' }).min(4, { password: 'Password is a required field' }),
+  password: string()
+    .required({ password: 'Password is a required field' })
+    .min(4, { password: 'Password is a required field' })
+    .max(12, { password: 'Password must be at most 12 characters' }),
   confirmPassword: string()
     .required({ confirmPassword: 'Confirm password is a required field' })
-    .min(4, { password: 'Password is a required field' })
+    .oneOf([ref('password')], { confirmPassword: 'Passwords must match' })
 });
 
 export { loginUserSchema, registerUserSchema, resetPasswordSchema };
